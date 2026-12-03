@@ -1,6 +1,7 @@
 package com.aluguel.config;
 
-import com.aluguel.dto.Dtos.*;
+import com.aluguel.dto.DadosCliente;
+import com.aluguel.dto.RegistroRequest;
 import com.aluguel.model.*;
 import com.aluguel.repository.AutomovelRepository;
 import com.aluguel.repository.UsuarioRepository;

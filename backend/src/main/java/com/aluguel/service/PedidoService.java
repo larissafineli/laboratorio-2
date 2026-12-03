@@ -1,7 +1,10 @@
 package com.aluguel.service;
 
-import com.aluguel.dto.Dtos.*;
-import com.aluguel.exception.Excecoes.*;
+import com.aluguel.dto.PedidoRequest;
+import com.aluguel.dto.AvaliacaoRequest;
+import com.aluguel.exception.RegraNegocioException;
+import com.aluguel.exception.NaoEncontradoException;
+import com.aluguel.exception.AcessoNegadoException;
 import com.aluguel.model.*;
 import com.aluguel.repository.*;
 import org.springframework.stereotype.Service;
@@ -16,15 +19,15 @@ public class PedidoService {
     private final PedidoRepository pedidos;
     private final ClienteRepository clientes;
     private final AutomovelRepository automoveis;
-    private final UsuarioRepository usuarios;
+    private final BancoRepository bancos;
     private final UsuarioService usuarioService;
 
     public PedidoService(PedidoRepository pedidos, ClienteRepository clientes, AutomovelRepository automoveis,
-                         UsuarioRepository usuarios, UsuarioService usuarioService) {
+                         BancoRepository bancos, UsuarioService usuarioService) {
         this.pedidos = pedidos;
         this.clientes = clientes;
         this.automoveis = automoveis;
-        this.usuarios = usuarios;
+        this.bancos = bancos;
         this.usuarioService = usuarioService;
     }
 
@@ -100,17 +103,6 @@ public class PedidoService {
         return pedidos.save(p);
     }
 
-    @Transactional
-    public Pedido contratar(Long id, String login) {
-        exigirAgente(login);
-        Pedido p = pedidos.findById(id).orElseThrow(() -> new NaoEncontradoException("Pedido nao encontrado"));
-        if (p.getStatus() != StatusPedido.APROVADO) {
-            throw new RegraNegocioException("Apenas pedidos aprovados podem virar contrato");
-        }
-        p.setStatus(StatusPedido.CONTRATADO);
-        return pedidos.save(p);
-    }
-
     private void preencher(Pedido p, PedidoRequest req) {
         if (req.dataFim().isBefore(req.dataInicio())) {
             throw new RegraNegocioException("Data final anterior a data inicial");
@@ -125,8 +117,7 @@ public class PedidoService {
             if (req.valorCredito() == null || req.taxaJurosMensal() == null) {
                 throw new RegraNegocioException("Informe valor e taxa do credito");
             }
-            Usuario banco = usuarios.findById(req.bancoId())
-                    .filter(b -> b.getPapel() == Papel.AGENTE_BANCO)
+            Banco banco = bancos.findById(req.bancoId())
                     .orElseThrow(() -> new RegraNegocioException("Banco invalido"));
             ContratoCredito cc = p.getContratoCredito() != null ? p.getContratoCredito() : new ContratoCredito();
             cc.setBanco(banco);

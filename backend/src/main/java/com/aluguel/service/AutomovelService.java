@@ -1,6 +1,7 @@
 package com.aluguel.service;
 
-import com.aluguel.exception.Excecoes.*;
+import com.aluguel.exception.RegraNegocioException;
+import com.aluguel.exception.NaoEncontradoException;
 import com.aluguel.model.Automovel;
 import com.aluguel.repository.AutomovelRepository;
 import com.aluguel.repository.PedidoRepository;

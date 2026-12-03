@@ -32,10 +32,19 @@ class ApiIntegrationTest {
                 .header("Content-Type", "application/json")
                 .method(metodo, json == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(json));
         if (usuario != null) {
-            b.header("Authorization", "Basic " + Base64.getEncoder().encodeToString((usuario + ":123456").getBytes()));
+            b.header("Authorization", "Bearer " + token(usuario));
         }
         HttpResponse<String> r = http.send(b.build(), HttpResponse.BodyHandlers.ofString());
         return new Resp(r.statusCode(), r.body());
+    }
+
+    Resp logar(String usuario, String senha) throws Exception {
+        return chamar("POST", "/auth/login", null, """
+                {"login":"%s","senha":"%s"}""".formatted(usuario, senha));
+    }
+
+    String token(String usuario) throws Exception {
+        return logar(usuario, "123456").corpo().replaceAll(".*\"token\":\"([^\"]+)\".*", "$1");
     }
 
     void preparar() throws Exception {
@@ -61,19 +70,29 @@ class ApiIntegrationTest {
     @Test
     void senhaErradaRetorna401() throws Exception {
         preparar();
-        HttpRequest r = HttpRequest.newBuilder(URI.create("http://localhost:" + porta + "/api/auth/login"))
-                .header("Authorization", "Basic " + Base64.getEncoder().encodeToString((cliente + ":errada").getBytes()))
-                .POST(HttpRequest.BodyPublishers.noBody()).build();
-        assertEquals(401, http.send(r, HttpResponse.BodyHandlers.ofString()).statusCode());
+        assertEquals(401, logar(cliente, "errada").status());
+    }
+
+    @Test
+    void basicAuthETokenInvalidoSaoRecusados() throws Exception {
+        preparar();
+        for (String cabecalho : new String[] {
+                "Basic " + Base64.getEncoder().encodeToString((cliente + ":123456").getBytes()),
+                "Bearer abc.def.ghi"}) {
+            HttpRequest r = HttpRequest.newBuilder(URI.create("http://localhost:" + porta + "/api/pedidos"))
+                    .header("Authorization", cabecalho).GET().build();
+            assertEquals(401, http.send(r, HttpResponse.BodyHandlers.ofString()).statusCode());
+        }
     }
 
     @Test
     void loginValidoRetornaPerfil() throws Exception {
         preparar();
-        Resp r = chamar("POST", "/auth/login", cliente, null);
+        Resp r = logar(cliente, "123456");
         assertEquals(200, r.status());
         assertTrue(r.corpo().contains("\"papel\":\"CLIENTE\""));
         assertFalse(r.corpo().contains("senha"), "nao pode expor a senha");
+        assertEquals(200, chamar("GET", "/auth/me", cliente, null).status());
     }
 
     @Test
@@ -103,8 +122,10 @@ class ApiIntegrationTest {
         assertEquals(403, chamar("POST", "/pedidos/" + pid + "/avaliar", cliente, "{\"aprovado\":true}").status());
         assertTrue(chamar("POST", "/pedidos/" + pid + "/avaliar", agente, "{\"aprovado\":true,\"parecer\":\"ok\"}")
                 .corpo().contains("\"status\":\"APROVADO\""));
-        assertTrue(chamar("POST", "/pedidos/" + pid + "/contratar", agente, null)
-                .corpo().contains("\"status\":\"CONTRATADO\""));
+        String contrato = "{\"tipoPropriedade\":\"EMPRESA\"}";
+        assertEquals(403, chamar("POST", "/pedidos/" + pid + "/contratar", cliente, contrato).status());
+        assertEquals(201, chamar("POST", "/pedidos/" + pid + "/contratar", agente, contrato).status());
+        assertTrue(chamar("GET", "/contratos", cliente, null).corpo().contains("\"tipoPropriedade\":\"EMPRESA\""));
         assertTrue(chamar("GET", "/pedidos", cliente, null).corpo().contains("\"status\":\"CONTRATADO\""));
     }
 

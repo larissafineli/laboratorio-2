@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { api, setCredenciais } from '../api'
+import { useNavigate } from 'react-router'
+import { api, setToken } from '../api'
 import FormCliente, { clienteVazio } from '../components/FormCliente.jsx'
 
-export default function Auth({ onLogin }) {
-  const [modo, setModo] = useState('login')
+export default function Auth({ modo, onLogin }) {
+  const navigate = useNavigate()
   const [login, setLogin] = useState('')
   const [senha, setSenha] = useState('')
   const [papel, setPapel] = useState('CLIENTE')
@@ -11,14 +12,10 @@ export default function Auth({ onLogin }) {
   const [cliente, setCliente] = useState(clienteVazio)
   const [erro, setErro] = useState('')
 
-  async function entrar(l = login, s = senha) {
-    setCredenciais(l, s)
-    try {
-      onLogin(await api.login())
-    } catch (e) {
-      setCredenciais(null)
-      throw e
-    }
+  async function entrar() {
+    const { token, usuario } = await api.login({ login, senha })
+    setToken(token)
+    onLogin(usuario)
   }
 
   async function submit(e) {
@@ -75,7 +72,7 @@ export default function Auth({ onLogin }) {
         {erro && <p className="erro">{erro}</p>}
         <div className="acoes">
           <button className="pri" type="submit">{modo === 'login' ? 'Entrar' : 'Cadastrar'}</button>
-          <button type="button" onClick={() => { setModo(modo === 'login' ? 'registro' : 'login'); setErro('') }}>
+          <button type="button" onClick={() => { setErro(''); navigate(modo === 'login' ? '/cadastro' : '/login') }}>
             {modo === 'login' ? 'Criar conta' : 'Já tenho conta'}
           </button>
         </div>

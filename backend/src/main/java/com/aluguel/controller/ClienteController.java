@@ -1,6 +1,6 @@
 package com.aluguel.controller;
 
-import com.aluguel.dto.Dtos.DadosCliente;
+import com.aluguel.dto.DadosCliente;
 import com.aluguel.model.Cliente;
 import com.aluguel.service.ClienteService;
 import jakarta.validation.Valid;

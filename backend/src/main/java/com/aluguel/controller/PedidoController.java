@@ -1,7 +1,11 @@
 package com.aluguel.controller;
 
-import com.aluguel.dto.Dtos.*;
+import com.aluguel.dto.PedidoRequest;
+import com.aluguel.dto.AvaliacaoRequest;
+import com.aluguel.dto.ContratoRequest;
+import com.aluguel.model.Contrato;
 import com.aluguel.model.Pedido;
+import com.aluguel.service.ContratoService;
 import com.aluguel.service.PedidoService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -16,8 +20,11 @@ public class PedidoController {
 
     private final PedidoService service;
 
-    public PedidoController(PedidoService service) {
+    private final ContratoService contratos;
+
+    public PedidoController(PedidoService service, ContratoService contratos) {
         this.service = service;
+        this.contratos = contratos;
     }
 
     @GetMapping
@@ -52,7 +59,8 @@ public class PedidoController {
     }
 
     @PostMapping("/{id}/contratar")
-    public Pedido contratar(@PathVariable Long id, Authentication auth) {
-        return service.contratar(id, auth.getName());
+    @ResponseStatus(HttpStatus.CREATED)
+    public Contrato contratar(@PathVariable Long id, @Valid @RequestBody ContratoRequest req, Authentication auth) {
+        return contratos.executar(id, req, auth.getName());
     }
 }
