@@ -24,6 +24,7 @@ O sistema só pode ser usado após cadastro prévio e login. Clientes introduzem
 - **CRUD de cliente**: RG, CPF, nome, endereço, profissão e até 3 rendimentos (entidade empregadora + valor).
 - **Pedidos**: introduzir, consultar status, modificar, cancelar; crédito opcional vinculado a um banco.
 - **Agentes**: listar/modificar pedidos, aprovar/reprovar com parecer, executar contrato, gerir automóveis (CRUD).
+- **Contratos**: gerados na execução de um pedido aprovado, com valor total e propriedade do automóvel.
 - **Automóveis**: matrícula, ano, marca, modelo, placa e propriedade (cliente, empresa ou banco).
 
 ## 🛠 Tecnologias
@@ -31,15 +32,15 @@ O sistema só pode ser usado após cadastro prévio e login. Clientes introduzem
 |---|---|
 | Back-end | Java 25, Spring Boot 4.0.x (MVC), Spring Security, Spring Data JPA |
 | Build | Apache Maven |
-| Front-end | React + Vite |
+| Front-end | React + Vite + React Router |
 | Banco de dados | Supabase (PostgreSQL) |
-| Autenticação | Usuário e senha (BCrypt + HTTP Basic stateless) |
+| Autenticação | Usuário e senha (BCrypt); o login devolve um JWT (Spring Security, stateless) |
 | Testes | JUnit 5, H2 em memória |
 
 ## 🏗 Arquitetura
 MVC no back-end (`controller` → `service` → `repository` → `model`), com `dto`, `config` (segurança/CORS) e `exception`. O front-end React consome a API REST (JSON) e monta as páginas dinamicamente. Dois subsistemas: gestão de pedidos e contratos (back-end) e construção dinâmica das páginas (front-end).
 
-Diagramas em [docs/modelagem.md](docs/modelagem.md) (Mermaid) e [docs/uml/](docs/uml) (PlantUML, versões v1 e v2).
+Diagramas em [docs/modelagem.md](docs/modelagem.md) (Mermaid) e [docs/uml/](docs/uml) (PlantUML, versões v1, v2 e v3).
 
 ## ▶ Instalação e execução
 
@@ -52,6 +53,7 @@ Veja [.env.example](.env.example). Copie a connection string JDBC em *Project Se
 export SUPABASE_DB_URL="jdbc:postgresql://<host>:5432/postgres?sslmode=require"
 export SUPABASE_DB_USER="postgres.<project-ref>"
 export SUPABASE_DB_PASSWORD="<senha>"
+export JWT_SECRET="<texto aleatório com 32+ caracteres>"   # opcional: sem ele os logins expiram ao reiniciar
 export APP_SEED=true   # opcional: cria dados de demonstração
 ```
 No PowerShell use `$env:NOME = "valor"`. As tabelas são criadas pelo Hibernate (`ddl-auto=update`).
@@ -98,7 +100,7 @@ cd backend && mvn clean package     # gera target/*.jar
 ├── frontend/           # React + Vite (pages, components, api.js)
 ├── docs/
 │   ├── modelagem.md    # histórias, casos de uso, classes, pacotes (Mermaid)
-│   ├── uml/v1, v2/     # PlantUML por versão
+│   ├── uml/v1, v2, v3/ # PlantUML por versão
 │   └── apresentacao.md # roteiro: modelo inicial x final
 └── README.md
 ```
@@ -111,8 +113,8 @@ cd backend && mvn clean package     # gera target/*.jar
 ### API
 | Método | Rota | Quem |
 |---|---|---|
-| POST | `/api/auth/register` | público |
-| POST | `/api/auth/login`, GET `/api/auth/me` | autenticado |
+| POST | `/api/auth/register`, `/api/auth/login` | público |
+| GET | `/api/auth/me` | autenticado |
 | GET/PUT/DELETE | `/api/clientes/{id}` | próprio cliente ou agente |
 | GET | `/api/clientes` | agente |
 | GET | `/api/automoveis` | autenticado |
@@ -121,12 +123,15 @@ cd backend && mvn clean package     # gera target/*.jar
 | PUT | `/api/pedidos/{id}` | dono do pedido ou agente |
 | POST | `/api/pedidos/{id}/cancelar` | cliente |
 | POST | `/api/pedidos/{id}/avaliar`, `/contratar` | agente |
+| GET | `/api/contratos` | autenticado (cliente vê os próprios) |
+
+Depois do login, envie `Authorization: Bearer <token>`.
 
 ## 🧪 Testes
 ```bash
 cd backend && mvn test
 ```
-16 testes: regras de negócio (ciclo de vida do pedido, permissões, limite de 3 rendimentos, login duplicado) e API HTTP de ponta a ponta (401 sem login, 403 por papel, fluxo cadastro → pedido → aprovação → contrato).
+20 testes: regras de negócio (ciclo de vida do pedido, permissões, limite de 3 rendimentos, login duplicado, contrato, agentes) e API HTTP de ponta a ponta (401 sem login, 403 por papel, fluxo cadastro → pedido → aprovação → contrato).
 
 > Se o VS Code recompilar o projeto com outro JDK e aparecer `UnsupportedClassVersionError`, rode o Maven com `clean`.
 

@@ -1,7 +1,7 @@
 # Modelagem do Sistema de Aluguel de Carros
 
-> Versão 2.0 (alinhada ao código implementado) — diagramas em Mermaid, renderizados automaticamente pelo GitHub.
-> O modelo inicial (v1) está em [uml/v1](uml/v1) e a versão final em PlantUML em [uml/v2](uml/v2).
+> Versão 3.0 (alinhada ao código implementado) — diagramas em Mermaid, renderizados automaticamente pelo GitHub.
+> O modelo inicial (v1) está em [uml/v1](uml/v1) e a versão intermediária em [uml/v2](uml/v2) e a atual em [uml/v3](uml/v3).
 > Ao alterar o código, atualize este arquivo e registre a mudança no histórico ao final.
 
 ## 1. Histórias do Usuário
@@ -19,9 +19,10 @@
 | US09 | cliente | cancelar um pedido | desistir do aluguel | só se não estiver `CONTRATADO` |
 | US10 | agente | listar todos os pedidos com dados e rendimentos do cliente | analisar financeiramente | — |
 | US11 | agente | aprovar ou reprovar um pedido com parecer | decidir sobre o aluguel | só pedidos `EM_ANALISE` |
-| US12 | agente | executar o contrato de um pedido aprovado | formalizar o aluguel | só pedidos `APROVADO` → `CONTRATADO` |
+| US12 | agente | executar o contrato de um pedido aprovado | formalizar o aluguel | só pedidos `APROVADO` → `CONTRATADO`; gera um `Contrato` com valor total e define em nome de quem o automóvel é registrado |
 | US13 | agente | cadastrar automóveis (matrícula, ano, marca, modelo, placa, propriedade) | disponibilizá-los | placa e matrícula únicas |
 | US14 | banco | ser associado a pedidos como concedente de crédito | financiar o aluguel | contrato de crédito opcional por pedido |
+| US15 | cliente ou agente | consultar os contratos de aluguel | acompanhar o que foi fechado | cliente vê apenas os próprios |
 
 ## 2. Diagrama de Casos de Uso
 
@@ -41,6 +42,8 @@ flowchart LR
     A --> UC11((Avaliar pedido))
     A --> UC12((Executar contrato))
     A --> UC13((Cadastrar automóvel))
+    C --> UC15((Consultar<br/>contratos))
+    A --> UC15
     UC6 -. include .-> UC3
     UC11 -. extend .-> UC14((Associar contrato<br/>de crédito))
     UC12 -. include .-> UC11
@@ -92,6 +95,19 @@ classDiagram
         +BigDecimal valor
         +BigDecimal taxaJurosMensal
     }
+    class Agente {
+        <<abstract>>
+        +Long id
+        +String nome
+    }
+    class Empresa
+    class Banco
+    class Contrato {
+        +Long id
+        +LocalDate dataAssinatura
+        +BigDecimal valorTotal
+        +TipoProprietario tipoPropriedade
+    }
     class Papel {
         <<enumeration>>
         CLIENTE
@@ -118,7 +134,13 @@ classDiagram
     Cliente "1" <-- "0..*" Pedido
     Automovel "1" <-- "0..*" Pedido
     Pedido "1" *-- "0..1" ContratoCredito
-    ContratoCredito "0..*" --> "1" Usuario : banco (AGENTE_BANCO)
+    Agente <|-- Empresa
+    Agente <|-- Banco
+    Usuario "1" <-- "0..1" Agente : usuario
+    Pedido "1" <-- "0..1" Contrato
+    Agente "0..1" <-- "0..*" Contrato : executado por
+    Contrato --> TipoProprietario
+    ContratoCredito "0..*" --> "1" Banco : concedido por
     Usuario --> Papel
     Pedido --> StatusPedido
     Automovel --> TipoProprietario
@@ -160,7 +182,7 @@ flowchart TB
         exception[exception] -.-> controller
     end
     DB[(Supabase<br/>PostgreSQL)]
-    apijs -- "HTTP/JSON + Basic Auth" --> controller
+    apijs -- "HTTP/JSON + Bearer JWT" --> controller
     repository -- JPA/JDBC --> DB
 ```
 
@@ -172,3 +194,4 @@ Subsistemas citados no enunciado: **gestão de pedidos e contratos** (`controlle
 |--------|---------|
 | 1.0 | Modelo inicial (`docs/uml/v1`): `Cliente` e `Agente` (`Empresa`, `Banco`) como subclasses de `Usuario`; `Pedido` ligado a um `Contrato`, que pode ter um `ContratoCredito`; automóvel associado a cliente, empresa ou banco. |
 | 2.0 | Modelo alinhado ao código: `Usuario` único com `Papel` (agentes deixam de ser classes); `Cliente` passa a ser o perfil do papel `CLIENTE`; o contrato de aluguel vira o estado `CONTRATADO` do `Pedido`; `ContratoCredito` opcional dentro do `Pedido`; propriedade do automóvel vira o enum `TipoProprietario`; pedido ganha datas, diária e parecer; pacotes `service`, `dto`, `config` e `exception` adicionados. |
+| 3.0 | Entidades `Agente` (`Empresa`, `Banco`) e `Contrato` (contrato de aluguel, com a propriedade do automóvel); `ContratoCredito` passa a referenciar `Banco`; autenticação por JWT; DTOs e exceções em um arquivo por classe; front-end com rotas (react-router). `Papel` continua apenas como perfil de autorização. |
