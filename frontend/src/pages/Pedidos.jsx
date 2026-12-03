@@ -12,6 +12,7 @@ export default function Pedidos({ usuario }) {
   const [form, setForm] = useState(vazio)
   const [editando, setEditando] = useState(null)
   const [erro, setErro] = useState('')
+  const [propriedade, setPropriedade] = useState({}) // por pedido, na execucao do contrato
 
   const carregar = () => api.pedidos().then(setPedidos).catch((e) => setErro(e.message))
 
@@ -140,7 +141,18 @@ export default function Pedidos({ usuario }) {
               <button className="pri" onClick={() => avaliar(p.id, true)}>Aprovar</button>
               <button className="bad" onClick={() => avaliar(p.id, false)}>Reprovar</button>
             </>}
-            {agente && p.status === 'APROVADO' && <button className="pri" onClick={() => agir(() => api.contratarPedido(p.id))}>Executar contrato</button>}
+            {agente && p.status === 'APROVADO' && <>
+              <select aria-label="Propriedade do automóvel" value={propriedade[p.id] ?? p.automovel.proprietario}
+                      onChange={(e) => setPropriedade({ ...propriedade, [p.id]: e.target.value })}>
+                <option value="CLIENTE">Registrar para o cliente</option>
+                <option value="EMPRESA">Registrar para a empresa</option>
+                <option value="BANCO">Registrar para o banco</option>
+              </select>
+              <button className="pri" onClick={() => agir(async () => {
+                await api.contratarPedido(p.id, { tipoPropriedade: propriedade[p.id] ?? p.automovel.proprietario })
+                setAutomoveis(await api.automoveis())
+              })}>Executar contrato</button>
+            </>}
           </div>
         </div>
       ))}

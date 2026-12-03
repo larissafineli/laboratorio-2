@@ -21,9 +21,10 @@ header { position: sticky; top: 0; z-index: 5; display: flex; justify-content: s
   padding: 12px 24px; background: linear-gradient(90deg, var(--pri), var(--pri-2)); color: #fff; box-shadow: var(--sh); }
 header strong { font-size: 18px; letter-spacing: .2px; }
 nav { display: flex; gap: 6px; flex-wrap: wrap; }
-header button { background: rgba(255,255,255,.14); color: #fff; border: 1px solid transparent; }
-header button:hover { background: rgba(255,255,255,.26); }
-header button.on { background: #fff; color: var(--pri); }
+header button, header nav a { background: rgba(255,255,255,.14); color: #fff; border: 1px solid transparent; }
+header button:hover, header nav a:hover { background: rgba(255,255,255,.26); }
+header nav a { padding: 9px 16px; border-radius: 10px; text-decoration: none; font-weight: 500; }
+header nav a.active { background: #fff; color: var(--pri); }
 
 main { max-width: 980px; margin: 24px auto; padding: 0 16px 48px; }
 .card { background: var(--card); border: 1px solid var(--bor); border-radius: 14px; padding: 20px; margin-bottom: 14px; box-shadow: var(--sh); }
