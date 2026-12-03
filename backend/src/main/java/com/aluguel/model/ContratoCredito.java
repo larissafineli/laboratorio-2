@@ -15,7 +15,7 @@ public class ContratoCredito {
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "banco_id")
-    private Usuario banco;
+    private Banco banco;
 
     @Column(nullable = false)
     private BigDecimal valor;
@@ -25,8 +25,8 @@ public class ContratoCredito {
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
-    public Usuario getBanco() { return banco; }
-    public void setBanco(Usuario banco) { this.banco = banco; }
+    public Banco getBanco() { return banco; }
+    public void setBanco(Banco banco) { this.banco = banco; }
     public BigDecimal getValor() { return valor; }
     public void setValor(BigDecimal valor) { this.valor = valor; }
     public BigDecimal getTaxaJurosMensal() { return taxaJurosMensal; }

@@ -1,8 +1,8 @@
 package com.aluguel.exception;
 
-import com.aluguel.exception.Excecoes.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -26,6 +26,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AcessoNegadoException.class)
     public ResponseEntity<Map<String, String>> negado(AcessoNegadoException e) {
         return erro(HttpStatus.FORBIDDEN, e.getMessage());
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<Map<String, String>> autenticacao(AuthenticationException e) {
+        return erro(HttpStatus.UNAUTHORIZED, "Usuario ou senha invalidos");
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

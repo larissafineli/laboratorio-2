@@ -1,9 +1,15 @@
 package com.aluguel.controller;
 
-import com.aluguel.dto.Dtos.*;
+import com.aluguel.dto.RegistroRequest;
+import com.aluguel.dto.UsuarioResponse;
+import com.aluguel.dto.LoginRequest;
+import com.aluguel.dto.LoginResponse;
+import com.aluguel.service.TokenService;
 import com.aluguel.service.UsuarioService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,8 +21,13 @@ public class AuthController {
 
     private final UsuarioService service;
 
-    public AuthController(UsuarioService service) {
+    private final AuthenticationManager authManager;
+    private final TokenService tokens;
+
+    public AuthController(UsuarioService service, AuthenticationManager authManager, TokenService tokens) {
         this.service = service;
+        this.authManager = authManager;
+        this.tokens = tokens;
     }
 
     /** Cadastro previo (publico). */
@@ -26,10 +37,12 @@ public class AuthController {
         return service.registrar(req);
     }
 
-    /** Login: o Spring Security valida o Basic Auth; este endpoint devolve o perfil. */
+    /** Login com usuario e senha: devolve o JWT usado nas demais requisicoes. */
     @PostMapping("/auth/login")
-    public UsuarioResponse login(Authentication auth) {
-        return service.resposta(auth.getName());
+    public LoginResponse login(@Valid @RequestBody LoginRequest req) {
+        authManager.authenticate(UsernamePasswordAuthenticationToken.unauthenticated(req.login(), req.senha()));
+        UsuarioResponse usuario = service.resposta(req.login());
+        return new LoginResponse(tokens.gerar(usuario.login(), usuario.papel()), usuario);
     }
 
     @GetMapping("/auth/me")

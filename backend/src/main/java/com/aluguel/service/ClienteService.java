@@ -1,7 +1,9 @@
 package com.aluguel.service;
 
-import com.aluguel.dto.Dtos.DadosCliente;
-import com.aluguel.exception.Excecoes.*;
+import com.aluguel.dto.DadosCliente;
+import com.aluguel.exception.RegraNegocioException;
+import com.aluguel.exception.NaoEncontradoException;
+import com.aluguel.exception.AcessoNegadoException;
 import com.aluguel.model.Cliente;
 import com.aluguel.model.Rendimento;
 import com.aluguel.model.Usuario;

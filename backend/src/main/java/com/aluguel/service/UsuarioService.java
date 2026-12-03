@@ -1,8 +1,12 @@
 package com.aluguel.service;
 
-import com.aluguel.dto.Dtos.*;
-import com.aluguel.exception.Excecoes.*;
+import com.aluguel.dto.RegistroRequest;
+import com.aluguel.dto.UsuarioResponse;
+import com.aluguel.exception.RegraNegocioException;
+import com.aluguel.exception.NaoEncontradoException;
 import com.aluguel.model.*;
+import com.aluguel.repository.AgenteRepository;
+import com.aluguel.repository.BancoRepository;
 import com.aluguel.repository.ClienteRepository;
 import com.aluguel.repository.UsuarioRepository;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -12,14 +16,21 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 @Service
 public class UsuarioService implements UserDetailsService {
 
     private final UsuarioRepository usuarios;
     private final ClienteRepository clientes;
     private final PasswordEncoder encoder;
+    private final AgenteRepository agentes;
+    private final BancoRepository bancos;
 
-    public UsuarioService(UsuarioRepository usuarios, ClienteRepository clientes, PasswordEncoder encoder) {
+    public UsuarioService(UsuarioRepository usuarios, ClienteRepository clientes, PasswordEncoder encoder,
+                          AgenteRepository agentes, BancoRepository bancos) {
+        this.agentes = agentes;
+        this.bancos = bancos;
         this.usuarios = usuarios;
         this.clientes = clientes;
         this.encoder = encoder;
@@ -62,6 +73,8 @@ public class UsuarioService implements UserDetailsService {
             c.setUsuario(u);
             ClienteService.aplicar(c, req.cliente());
             clienteId = clientes.save(c).getId();
+        } else {
+            criarAgente(u);
         }
         return new UsuarioResponse(u.getId(), u.getLogin(), u.getNome(), u.getPapel(), clienteId);
     }
@@ -80,10 +93,18 @@ public class UsuarioService implements UserDetailsService {
     }
 
     @Transactional(readOnly = true)
-    public java.util.List<UsuarioResponse> bancos() {
-        return usuarios.findAll().stream()
-                .filter(u -> u.getPapel() == Papel.AGENTE_BANCO)
-                .map(u -> new UsuarioResponse(u.getId(), u.getLogin(), u.getNome(), u.getPapel(), null))
+    public List<UsuarioResponse> bancos() {
+        return bancos.findAll().stream()
+                .map(b -> new UsuarioResponse(b.getId(), b.getUsuario().getLogin(), b.getNome(), Papel.AGENTE_BANCO, null))
                 .toList();
+    }
+
+    /** Cria o registro de Agente (Empresa ou Banco) correspondente ao usuario. */
+    @Transactional
+    public void criarAgente(Usuario u) {
+        Agente a = u.getPapel() == Papel.AGENTE_BANCO ? new Banco() : new Empresa();
+        a.setUsuario(u);
+        a.setNome(u.getNome());
+        agentes.save(a);
     }
 }
